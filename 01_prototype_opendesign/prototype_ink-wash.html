@@ -1,0 +1,943 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>OpenDesign 交互原型 Demo · 现代新中式宣白水墨风 (16:9)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@600;700;900&family=Outfit:wght@600;700;800;900&family=PingFang+SC:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html, body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #f7f6f2;
+        color: #111113;
+        font-family: 'PingFang SC', 'Noto Serif SC', -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* 宣纸山水水墨背景画布 */
+      #canvas-root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f6f5ef;
+        background-image: url('../assets/ink_wash_bg.jpg');
+        background-size: cover;
+        background-position: center bottom;
+        background-repeat: no-repeat;
+        overflow: hidden;
+      }
+
+      /* 宣纸微透光柔化蒙层：既能保留水墨山水画意，又能确保大字高对比清晰可读 */
+      .paper-overlay {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 50% 40%, rgba(251, 251, 248, 0.72) 0%, rgba(245, 243, 235, 0.88) 75%, rgba(235, 232, 222, 0.95) 100%);
+        backdrop-filter: blur(2px);
+        pointer-events: none;
+      }
+
+      /* 水墨浓淡流动光晕 (Ink Wash Orbs) */
+      .ink-smoke {
+        position: absolute;
+        border-radius: 50%;
+        pointer-events: none;
+        mix-blend-mode: multiply;
+      }
+      #ink-smoke-1 {
+        top: -100px;
+        left: 2%;
+        width: 900px;
+        height: 900px;
+        background: radial-gradient(circle, rgba(20, 20, 24, 0.08) 0%, transparent 65%);
+        filter: blur(70px);
+      }
+      #ink-smoke-2 {
+        bottom: -120px;
+        right: 4%;
+        width: 950px;
+        height: 950px;
+        background: radial-gradient(circle, rgba(185, 28, 28, 0.06) 0%, transparent 70%);
+        filter: blur(80px);
+      }
+
+      /* 交互控制顶栏 (Toolbar) */
+      .demo-toolbar {
+        position: absolute;
+        top: 24px;
+        left: 50px;
+        right: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 100;
+      }
+
+      .brand-group {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .seal-logo {
+        width: 50px;
+        height: 50px;
+        border: 2.5px solid #b91c1c;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff1f2;
+        color: #b91c1c;
+        font-family: 'Ma Shan Zheng', cursive;
+        font-weight: 900;
+        font-size: 30px;
+        box-shadow: 0 4px 16px rgba(185, 28, 28, 0.2);
+      }
+      .brand-title-wrap {
+        display: flex;
+        flex-direction: column;
+      }
+      .brand-title {
+        font-family: 'Ma Shan Zheng', cursive;
+        font-size: 32px;
+        font-weight: 900;
+        color: #111113;
+        letter-spacing: 1px;
+      }
+      .brand-subtitle {
+        font-size: 14px;
+        font-weight: 700;
+        color: #52525b;
+      }
+
+      /* 三幕导航胶囊按钮 */
+      .act-nav-capsule {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 12px;
+        border-radius: 9999px;
+        background: rgba(255, 255, 255, 0.94);
+        border: 1.5px solid rgba(24, 24, 27, 0.12);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+      }
+      .act-btn {
+        padding: 10px 22px;
+        border-radius: 9999px;
+        border: none;
+        background: transparent;
+        font-size: 16px;
+        font-weight: 800;
+        color: #52525b;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .act-btn:hover {
+        color: #111113;
+        background: rgba(24, 24, 27, 0.05);
+      }
+      .act-btn.active {
+        background: #18181b;
+        color: #ffffff;
+        box-shadow: 0 4px 14px rgba(24, 24, 27, 0.25);
+      }
+      .act-btn.active .seal-dot {
+        background: #dc2626;
+      }
+      .seal-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #a1a1aa;
+      }
+
+      /* 播放控制 */
+      .playback-group {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .play-btn {
+        padding: 11px 26px;
+        border-radius: 9999px;
+        border: 1.5px solid #dc2626;
+        background: #dc2626;
+        color: #ffffff;
+        font-size: 15px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        box-shadow: 0 4px 16px rgba(220, 38, 38, 0.3);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .play-btn:hover {
+        background: #b91c1c;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 22px rgba(220, 38, 38, 0.4);
+      }
+      .time-counter {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 16px;
+        font-weight: 800;
+        color: #18181b;
+        padding: 9px 18px;
+        background: rgba(255, 255, 255, 0.94);
+        border: 1.5px solid rgba(24, 24, 27, 0.12);
+        border-radius: 9999px;
+      }
+
+      /* 主体视窗区域 (更大尺寸，填充画布) */
+      .stage-viewport {
+        position: relative;
+        width: 1680px;
+        height: 880px;
+        margin-top: 60px;
+      }
+
+      /* 通用幕布容器 */
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        transform: translateY(20px) scale(0.98);
+      }
+      .scene.active {
+        opacity: 1;
+        pointer-events: auto;
+        transform: translateY(0) scale(1);
+      }
+
+      /* 醒目超大标题区域 */
+      .scene-header {
+        text-align: center;
+        margin-bottom: 30px;
+      }
+      .scene-badge-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 7px 22px;
+        background: rgba(220, 38, 38, 0.08);
+        border: 1.5px solid rgba(220, 38, 38, 0.3);
+        border-radius: 9999px;
+        color: #b91c1c;
+        font-size: 18px;
+        font-weight: 900;
+        margin-bottom: 14px;
+      }
+      .scene-main-title {
+        font-family: 'Ma Shan Zheng', cursive;
+        font-size: 76px;
+        font-weight: 900;
+        letter-spacing: 2px;
+        color: #111113;
+        line-height: 1.15;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      }
+      .scene-sub-title {
+        font-family: 'Noto Serif SC', serif;
+        font-size: 28px;
+        color: #3f3f46;
+        margin-top: 8px;
+        font-weight: 700;
+      }
+
+      /* 朱砂印章徽标 (印章字体与印鉴红) */
+      .vermilion-seal {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid #b91c1c;
+        padding: 4px 14px;
+        border-radius: 6px;
+        font-family: 'Ma Shan Zheng', cursive;
+        font-weight: 900;
+        font-size: 18px;
+        color: #b91c1c;
+        background: #fff1f2;
+        letter-spacing: 2px;
+        box-shadow: 0 2px 6px rgba(185, 28, 28, 0.15);
+      }
+
+      /* ========================================================
+         第一幕 · 砚池启墨 (超大终端画卷卡片)
+         ======================================================== */
+      .terminal-ink-card {
+        width: 1420px;
+        background: rgba(255, 255, 255, 0.96);
+        border: 2px solid rgba(24, 24, 27, 0.15);
+        border-radius: 26px;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.09), 0 4px 16px rgba(0, 0, 0, 0.04);
+        overflow: hidden;
+      }
+      .terminal-ink-header {
+        height: 60px;
+        background: #f4f4f5;
+        border-bottom: 1.5px solid rgba(24, 24, 27, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 28px;
+      }
+      .mac-dots {
+        display: flex;
+        gap: 10px;
+      }
+      .mac-dot {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+      }
+      .dot-1 { background: #ef4444; }
+      .dot-2 { background: #f59e0b; }
+      .dot-3 { background: #10b981; }
+      .term-tab-title {
+        font-size: 16px;
+        font-weight: 800;
+        color: #52525b;
+        font-family: 'JetBrains Mono', monospace;
+      }
+
+      .terminal-ink-body {
+        padding: 40px 48px;
+      }
+      .cmd-row {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        background: #fafaf9;
+        border: 2px solid rgba(24, 24, 27, 0.1);
+        padding: 22px 30px;
+        border-radius: 16px;
+        margin-bottom: 32px;
+      }
+      .cmd-prefix {
+        font-size: 34px;
+        color: #dc2626;
+        font-weight: 900;
+      }
+      .cmd-text {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 38px;
+        font-weight: 800;
+        color: #111113;
+      }
+      .cmd-cursor {
+        display: inline-block;
+        width: 16px;
+        height: 38px;
+        background: #dc2626;
+        vertical-align: middle;
+        animation: blink 0.9s infinite;
+      }
+      @keyframes blink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0; }
+      }
+
+      /* 三枚特大印章卡片 */
+      .chips-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 22px;
+        margin-bottom: 28px;
+      }
+      .chip-card {
+        padding: 24px 26px;
+        background: #ffffff;
+        border: 2px solid rgba(24, 24, 27, 0.1);
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.04);
+      }
+      .chip-text {
+        font-family: 'Noto Serif SC', serif;
+        font-size: 24px;
+        font-weight: 900;
+        color: #111113;
+      }
+
+      .status-stamp-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 28px;
+        background: #ecfdf5;
+        border: 2px solid #a7f3d0;
+        border-radius: 16px;
+      }
+      .status-stamp-text {
+        font-family: 'Noto Serif SC', serif;
+        font-size: 24px;
+        font-weight: 900;
+        color: #065f46;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      /* ========================================================
+         第二幕 · 墨卷舒展 (特大三大核心功能 Bento Grid)
+         ======================================================== */
+      .bento-grid {
+        width: 1540px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 32px;
+      }
+      .bento-card {
+        background: rgba(255, 255, 255, 0.96);
+        border: 2px solid rgba(24, 24, 27, 0.15);
+        border-radius: 26px;
+        padding: 42px 36px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 480px;
+        box-shadow: 0 25px 65px rgba(0, 0, 0, 0.08);
+        position: relative;
+        overflow: hidden;
+      }
+      .bento-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 8px;
+      }
+      .bento-1::before { background: linear-gradient(90deg, #dc2626, #b91c1c); }
+      .bento-2::before { background: linear-gradient(90deg, #0d9488, #0369a1); }
+      .bento-3::before { background: linear-gradient(90deg, #4338ca, #7c3aed); }
+
+      .bento-tag-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 22px;
+      }
+      .bento-title {
+        font-family: 'Ma Shan Zheng', cursive;
+        font-size: 44px;
+        font-weight: 900;
+        color: #111113;
+        letter-spacing: 1px;
+        line-height: 1.2;
+        margin-bottom: 14px;
+      }
+      .bento-desc {
+        font-family: 'Noto Serif SC', serif;
+        font-size: 20px;
+        color: #4b5563;
+        line-height: 1.6;
+        font-weight: 700;
+      }
+
+      .bento-visual-area {
+        margin-top: 26px;
+        padding: 22px;
+        background: #fafaf9;
+        border: 1.5px solid rgba(24, 24, 27, 0.08);
+        border-radius: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      /* 动效波形与指标 */
+      .wave-container {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        height: 52px;
+      }
+      .wave-bar {
+        flex: 1;
+        background: #0d9488;
+        border-radius: 5px;
+        transition: height 0.3s ease;
+      }
+
+      /* ========================================================
+         第三幕 · 丹青落款 (成片交付与真身演播台融合)
+         ======================================================== */
+      .stage-fusion-container {
+        width: 1540px;
+        display: grid;
+        grid-template-columns: 1fr 520px;
+        gap: 36px;
+        align-items: center;
+      }
+
+      /* 左侧 100% 全比例成片草稿卡片 */
+      .draft-master-card {
+        background: rgba(255, 255, 255, 0.96);
+        border: 2px solid rgba(24, 24, 27, 0.15);
+        border-radius: 26px;
+        padding: 44px 48px;
+        box-shadow: 0 30px 75px rgba(0, 0, 0, 0.08);
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      .draft-headline-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .draft-headline {
+        font-family: 'Ma Shan Zheng', cursive;
+        font-size: 46px;
+        font-weight: 900;
+        color: #111113;
+        letter-spacing: 1px;
+      }
+      .file-path-box {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 19px;
+        font-weight: 700;
+        color: #111113;
+        background: #f4f4f5;
+        padding: 16px 22px;
+        border-radius: 12px;
+        border: 1.5px solid rgba(24, 24, 27, 0.1);
+      }
+
+      /* 墨线时间轴进度条 */
+      .ink-progress-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .progress-label-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 17px;
+        font-weight: 900;
+        color: #3f3f46;
+      }
+      .ink-progress-track {
+        height: 18px;
+        background: #e4e4e7;
+        border-radius: 9999px;
+        overflow: hidden;
+      }
+      .ink-progress-fill {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, #18181b 30%, #dc2626 100%);
+        border-radius: 9999px;
+      }
+
+      /* 右侧演播台预留融合区 */
+      .presenter-studio-portal {
+        height: 520px;
+        background: rgba(255, 255, 255, 0.94);
+        border: 2.5px dashed rgba(220, 38, 38, 0.45);
+        border-radius: 28px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 36px;
+        text-align: center;
+        box-shadow: 0 25px 65px rgba(0, 0, 0, 0.06);
+        position: relative;
+      }
+      .studio-avatar-ring {
+        width: 250px;
+        height: 250px;
+        border-radius: 50%;
+        border: 3.5px solid #dc2626;
+        box-shadow: 0 0 45px rgba(220, 38, 38, 0.28), inset 0 0 30px rgba(220, 38, 38, 0.12);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle, #fff1f2 0%, #ffe4e6 100%);
+        margin-bottom: 26px;
+        position: relative;
+      }
+      .studio-avatar-ring::after {
+        content: '口播真人出镜位';
+        font-family: 'Ma Shan Zheng', cursive;
+        font-size: 26px;
+        font-weight: 900;
+        color: #b91c1c;
+        letter-spacing: 2px;
+      }
+      .portal-title {
+        font-family: 'Ma Shan Zheng', cursive;
+        font-size: 32px;
+        font-weight: 900;
+        color: #111113;
+        margin-bottom: 10px;
+      }
+      .portal-desc {
+        font-family: 'Noto Serif SC', serif;
+        font-size: 17px;
+        color: #52525b;
+        line-height: 1.6;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="canvas-root">
+      <div class="paper-overlay"></div>
+      <div id="ink-smoke-1" class="ink-smoke"></div>
+      <div id="ink-smoke-2" class="ink-smoke"></div>
+
+      <!-- 顶栏交互走查控制器 -->
+      <div class="demo-toolbar">
+        <div class="brand-group">
+          <div class="seal-logo">墨</div>
+          <div class="brand-title-wrap">
+            <span class="brand-title">HyperPresenter Studio</span>
+            <span class="brand-subtitle">现代新中式宣白水墨风 · 16:9 交互原型 Demo</span>
+          </div>
+        </div>
+
+        <div class="act-nav-capsule">
+          <button class="act-btn active" onclick="switchAct(1)" id="btn-act-1">
+            <span class="seal-dot"></span>
+            第一幕 · 砚池启墨 (安装)
+          </button>
+          <button class="act-btn" onclick="switchAct(2)" id="btn-act-2">
+            <span class="seal-dot"></span>
+            第二幕 · 墨卷舒展 (功能)
+          </button>
+          <button class="act-btn" onclick="switchAct(3)" id="btn-act-3">
+            <span class="seal-dot"></span>
+            第三幕 · 丹青落款 (交付)
+          </button>
+        </div>
+
+        <div class="playback-group">
+          <div class="time-counter" id="timer-display">⏱️ 00:00.0 / 10.0s</div>
+          <button class="play-btn" onclick="toggleAutoPlay()" id="play-btn-toggle">
+            <span>▶</span>
+            <span id="play-text">自动播放 10s 演示</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 主体视窗区域 -->
+      <div class="stage-viewport">
+        <!-- ========================================================
+             第一幕：安装与部署 (0.0s - 3.2s)
+             ======================================================== -->
+        <div class="scene active" id="scene-1">
+          <div class="scene-header">
+            <div class="scene-badge-row">
+              <span class="vermilion-seal">启墨</span>
+              <span>第一阶段 · 架构部署与环境就绪</span>
+            </div>
+            <h1 class="scene-main-title">一键初始化 · 零配置即开即用</h1>
+            <p class="scene-sub-title">毫秒级初始化工业级流水线，砚池启墨，一触即发</p>
+          </div>
+
+          <div class="terminal-ink-card">
+            <div class="terminal-ink-header">
+              <div class="mac-dots">
+                <div class="mac-dot dot-1"></div>
+                <div class="mac-dot dot-2"></div>
+                <div class="mac-dot dot-3"></div>
+              </div>
+              <div class="term-tab-title">bash ~ hyper-presenter-studio</div>
+              <div class="vermilion-seal">终端</div>
+            </div>
+
+            <div class="terminal-ink-body">
+              <div class="cmd-row">
+                <span class="cmd-prefix">❯</span>
+                <span class="cmd-text" id="demo-cmd">npx hyper-presenter setup --preset ink-wash</span>
+                <span class="cmd-cursor"></span>
+              </div>
+
+              <div class="chips-row">
+                <div class="chip-card">
+                  <span class="vermilion-seal">印</span>
+                  <div class="chip-text">OpenDesign 视觉原型</div>
+                </div>
+                <div class="chip-card">
+                  <span class="vermilion-seal">印</span>
+                  <div class="chip-text">HyperFrames 60FPS 动效</div>
+                </div>
+                <div class="chip-card">
+                  <span class="vermilion-seal">印</span>
+                  <div class="chip-text">ChatCut 自动化剪辑</div>
+                </div>
+              </div>
+
+              <div class="status-stamp-bar">
+                <div class="status-stamp-text">
+                  <span style="font-size: 28px;">✔</span>
+                  <span>全套核心引擎与依赖项初始化完成 · 0 手动配置</span>
+                </div>
+                <div class="vermilion-seal" style="font-size: 20px; padding: 6px 18px;">准予开工</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========================================================
+             第二幕：核心功能与使用 (3.3s - 6.8s)
+             ======================================================== -->
+        <div class="scene" id="scene-2">
+          <div class="scene-header">
+            <div class="scene-badge-row">
+              <span class="vermilion-seal">舒展</span>
+              <span>第二阶段 · 三大核心驱动引擎</span>
+            </div>
+            <h1 class="scene-main-title">三大核心引擎 · 驱动工业化生产</h1>
+            <p class="scene-sub-title">全链路各司其职，彻底打破“干讲枯燥”与“代码剪辑低效”两大死局</p>
+          </div>
+
+          <div class="bento-grid">
+            <!-- 卡片 1 -->
+            <div class="bento-card bento-1">
+              <div>
+                <div class="bento-tag-wrap">
+                  <span class="vermilion-seal">设计基石</span>
+                  <span style="font-size: 16px; font-weight: 900; color: #b91c1c;">STAGE 01</span>
+                </div>
+                <h3 class="bento-title">AI 视觉原型</h3>
+                <p class="bento-desc">根据需求直出高保真设计原型，支持横竖屏自适应 Tokens 锁定。</p>
+              </div>
+              <div class="bento-visual-area">
+                <div style="font-family: 'Noto Serif SC', serif; font-size: 17px; font-weight: 900; color: #111113;">Tokens 矩阵：</div>
+                <div style="display: flex; gap: 10px;">
+                  <span style="padding: 6px 14px; background: #fff; border-radius: 8px; font-size: 15px; font-weight: 800; border: 1.5px solid #e4e4e7;">宣白 #fbfbfa</span>
+                  <span style="padding: 6px 14px; background: #fff; border-radius: 8px; font-size: 15px; font-weight: 800; border: 1.5px solid #e4e4e7; color: #b91c1c;">朱砂 #dc2626</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 卡片 2 -->
+            <div class="bento-card bento-2">
+              <div>
+                <div class="bento-tag-wrap">
+                  <span class="vermilion-seal" style="border-color: #0d9488; color: #0d9488; background: #f0fdfa;">动效灵魂</span>
+                  <span style="font-size: 16px; font-weight: 900; color: #0d9488;">STAGE 02</span>
+                </div>
+                <h3 class="bento-title">60FPS 代码动效</h3>
+                <p class="bento-desc">HyperFrames 引擎高保真渲染，无损打字机与微视差光晕，科技感拉满。</p>
+              </div>
+              <div class="bento-visual-area">
+                <div style="display: flex; justify-content: space-between; font-size: 15px; font-weight: 900; color: #0d9488;">
+                  <span>60 FPS SMOOTH</span>
+                  <span>1080P PRO</span>
+                </div>
+                <div class="wave-container" id="equalizer">
+                  <div class="wave-bar" style="height: 40%;"></div>
+                  <div class="wave-bar" style="height: 80%;"></div>
+                  <div class="wave-bar" style="height: 60%;"></div>
+                  <div class="wave-bar" style="height: 95%;"></div>
+                  <div class="wave-bar" style="height: 50%;"></div>
+                  <div class="wave-bar" style="height: 75%;"></div>
+                  <div class="wave-bar" style="height: 35%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 卡片 3 -->
+            <div class="bento-card bento-3">
+              <div>
+                <div class="bento-tag-wrap">
+                  <span class="vermilion-seal" style="border-color: #4338ca; color: #4338ca; background: #eef2ff;">智能总装</span>
+                  <span style="font-size: 16px; font-weight: 900; color: #4338ca;">STAGE 04</span>
+                </div>
+                <h3 class="bento-title">全自动剪辑总装</h3>
+                <p class="bento-desc">OpenCV 实时人脸平滑追踪重定帧，全画幅演播室融合，直出剪映工程。</p>
+              </div>
+              <div class="bento-visual-area">
+                <div style="font-family: 'Noto Serif SC', serif; font-size: 16px; font-weight: 900; color: #4338ca;">自动化特性：</div>
+                <div style="display: flex; flex-direction: column; gap: 6px; font-size: 15px; color: #374151; font-weight: 700;">
+                  <span>• EMA 人脸平滑重定帧居中</span>
+                  <span>• 100% 剪映本地草稿置顶注册</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========================================================
+             第三幕 · 丹青落款 (成片交付与演播室融合)
+             ======================================================== -->
+        <div class="scene" id="scene-3">
+          <div class="scene-header">
+            <div class="scene-badge-row">
+              <span class="vermilion-seal">落款</span>
+              <span>第三阶段 · 终局交付与演播室融合</span>
+            </div>
+            <h1 class="scene-main-title">成片秒级直出 · 剪映工程就绪</h1>
+            <p class="scene-sub-title">100% 全画幅无损展示，融合专属真人演播台，绝无割裂感</p>
+          </div>
+
+          <div class="stage-fusion-container">
+            <!-- 左侧 100% 全比例成片草稿卡片 -->
+            <div class="draft-master-card">
+              <div class="draft-headline-row">
+                <h2 class="draft-headline">剪映桌面端草稿已就绪</h2>
+                <span class="vermilion-seal" style="font-size: 20px; padding: 8px 18px;">已置顶生成</span>
+              </div>
+
+              <div class="file-path-box">
+                📁 output/dynamic_cutaways_1920x1080.mp4
+              </div>
+
+              <div class="ink-progress-wrap">
+                <div class="progress-label-row">
+                  <span>总装与画质压制进度</span>
+                  <span style="color: #b91c1c;">100% COMPLETED</span>
+                </div>
+                <div class="ink-progress-track">
+                  <div class="ink-progress-fill" id="act3-progress"></div>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 16px; margin-top: 10px;">
+                <div style="flex: 1; padding: 16px 20px; background: #fff1f2; border: 1.5px solid #fecdd3; border-radius: 14px;">
+                  <div style="font-size: 15px; font-weight: 800; color: #b91c1c;">分镜切镜策略</div>
+                  <div style="font-size: 19px; font-weight: 900; color: #991b1b; margin-top: 4px;">Dynamic 3-Shot 景别切镜</div>
+                </div>
+                <div style="flex: 1; padding: 16px 20px; background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 14px;">
+                  <div style="font-size: 15px; font-weight: 800; color: #15803d;">剪映草稿工程库</div>
+                  <div style="font-size: 19px; font-weight: 900; color: #166534; margin-top: 4px;">JianYing Pro Draft Registered</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 右侧真人口播演播台融合区 -->
+            <div class="presenter-studio-portal">
+              <div class="studio-avatar-ring"></div>
+              <h3 class="portal-title">真身演播台融合</h3>
+              <p class="portal-desc">
+                右侧无缝嵌入 EMA 人脸平滑追踪画面<br />
+                双圈发光光环 + 水墨柔和晕染<br />
+                <strong style="color: #b91c1c;">左边内容 100% 原始尺寸，绝不缩放！</strong>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let currentAct = 1;
+      let isPlaying = false;
+      let timerInterval = null;
+      let startTime = null;
+
+      function switchAct(act) {
+        currentAct = act;
+        document.querySelectorAll('.scene').forEach((sc, i) => {
+          if (i + 1 === act) {
+            sc.classList.add('active');
+          } else {
+            sc.classList.remove('active');
+          }
+        });
+
+        document.querySelectorAll('.act-btn').forEach((btn, i) => {
+          if (i + 1 === act) {
+            btn.classList.add('active');
+          } else {
+            btn.classList.remove('active');
+          }
+        });
+
+        if (act === 2) {
+          animateEqualizer();
+        }
+      }
+
+      function animateEqualizer() {
+        const bars = document.querySelectorAll('.wave-bar');
+        bars.forEach((b, i) => {
+          b.style.height = `${25 + (Math.sin(Date.now() / 200 + i) * 35 + 35)}%`;
+        });
+      }
+
+      function toggleAutoPlay() {
+        if (isPlaying) {
+          stopAutoPlay();
+        } else {
+          startAutoPlay();
+        }
+      }
+
+      function startAutoPlay() {
+        isPlaying = true;
+        document.getElementById('play-text').textContent = '停止播放';
+        document.getElementById('play-btn-toggle').style.background = '#18181b';
+        document.getElementById('play-btn-toggle').style.borderColor = '#18181b';
+
+        startTime = performance.now();
+        switchAct(1);
+
+        timerInterval = setInterval(() => {
+          const elapsed = (performance.now() - startTime) / 1000;
+          if (elapsed >= 10.0) {
+            stopAutoPlay();
+            document.getElementById('timer-display').textContent = '⏱️ 10:00.0 / 10.0s (定格)';
+            return;
+          }
+
+          const sec = Math.floor(elapsed);
+          const ms = Math.floor((elapsed - sec) * 10);
+          document.getElementById('timer-display').textContent = `⏱️ 0${sec}:${ms}0.0 / 10.0s`;
+
+          if (elapsed >= 6.8 && currentAct !== 3) {
+            switchAct(3);
+          } else if (elapsed >= 3.3 && elapsed < 6.8 && currentAct !== 2) {
+            switchAct(2);
+          }
+          if (currentAct === 2) {
+            animateEqualizer();
+          }
+        }, 80);
+      }
+
+      function stopAutoPlay() {
+        isPlaying = false;
+        clearInterval(timerInterval);
+        document.getElementById('play-text').textContent = '自动播放 10s 演示';
+        document.getElementById('play-btn-toggle').style.background = '#dc2626';
+        document.getElementById('play-btn-toggle').style.borderColor = '#dc2626';
+      }
+
+      // Initial micro-pulse for ink orbs
+      gsap.to('#ink-smoke-1', { x: 50, y: 30, duration: 6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+      gsap.to('#ink-smoke-2', { x: -40, y: -40, duration: 7, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    </script>
+  </body>
+</html>
