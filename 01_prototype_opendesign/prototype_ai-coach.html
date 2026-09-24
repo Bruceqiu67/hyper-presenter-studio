@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0">
+  <title>好帮手 AI 话术私教 - 杂志手账风 16:9 高保真演示原型</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;700;900&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background-color: #faf7ee;
+      font-family: 'Noto Sans SC', sans-serif;
+      color: #1c1917;
+      position: relative;
+    }
+
+    /* 纸张质感与手账装订中缝 */
+    .paper-texture {
+      position: absolute;
+      inset: 0;
+      background: 
+        radial-gradient(ellipse at 50% 30%, rgba(255, 255, 255, 0.6) 0%, rgba(245, 240, 225, 0.4) 100%),
+        repeating-linear-gradient(0deg, rgba(28, 25, 23, 0.015) 0px, rgba(28, 25, 23, 0.015) 1px, transparent 1px, transparent 32px);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .spine-crease {
+      position: absolute;
+      left: 1220px;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: linear-gradient(90deg, rgba(0,0,0,0.06), rgba(0,0,0,0.01) 50%, rgba(255,255,255,0.4));
+      box-shadow: -2px 0 6px rgba(0,0,0,0.03);
+      z-index: 2;
+    }
+
+    /* 顶部导航与控制器 */
+    .top-header {
+      position: absolute;
+      top: 36px;
+      left: 60px;
+      right: 60px;
+      height: 70px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .brand-logo {
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      border: 2px solid #fff;
+    }
+    .brand-title {
+      font-size: 32px;
+      font-weight: 900;
+      color: #1c1917;
+      letter-spacing: -0.5px;
+    }
+    .brand-tag {
+      font-size: 16px;
+      font-weight: 700;
+      background: #fef3c7;
+      color: #b45309;
+      border: 1.5px solid #f59e0b;
+      padding: 4px 14px;
+      border-radius: 20px;
+      margin-left: 8px;
+    }
+
+    /* 幕次交互切换器 */
+    .act-switcher {
+      display: flex;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.85);
+      padding: 6px 8px;
+      border-radius: 30px;
+      border: 1.5px solid rgba(28, 25, 23, 0.12);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+    }
+    .act-btn {
+      padding: 10px 24px;
+      border-radius: 20px;
+      border: none;
+      background: transparent;
+      font-size: 17px;
+      font-weight: 700;
+      color: #78716c;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .act-btn.active {
+      background: #1c1917;
+      color: #faf7ee;
+      box-shadow: 0 4px 12px rgba(28, 25, 23, 0.2);
+    }
+
+    /* 主画布区域：100% 原始尺寸无损呈现 */
+    .canvas-layout {
+      position: absolute;
+      top: 130px;
+      left: 60px;
+      right: 60px;
+      bottom: 40px;
+      display: grid;
+      grid-template-columns: 1140px 1fr;
+      gap: 40px;
+      z-index: 5;
+    }
+
+    /* 左侧主要演示区 (三幕动态切页) */
+    .act-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+    .act-view {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      transform: translateY(12px);
+    }
+    .act-view.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    /* 标题规范：76px+ 磅礴大字 */
+    .act-headline {
+      font-size: 76px;
+      font-weight: 900;
+      line-height: 1.08;
+      color: #1c1917;
+      letter-spacing: -1.5px;
+      margin-bottom: 16px;
+      position: relative;
+      display: inline-block;
+    }
+    .act-headline .highlight-marker {
+      position: relative;
+      z-index: 2;
+    }
+    .act-headline .highlight-marker::after {
+      content: '';
+      position: absolute;
+      left: -6px;
+      right: -6px;
+      bottom: 8px;
+      height: 22px;
+      background: rgba(245, 158, 11, 0.35);
+      border-radius: 4px;
+      z-index: -1;
+      transform: rotate(-0.8deg);
+    }
+    .act-subheadline {
+      font-size: 26px;
+      color: #78716c;
+      font-weight: 500;
+      margin-bottom: 36px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .act-badge {
+      font-size: 15px;
+      font-weight: 900;
+      background: #dc2626;
+      color: #fff;
+      padding: 3px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+    }
+
+    /* 第一幕：痛点与秒挂布局 */
+    .act1-grid {
+      display: grid;
+      grid-template-columns: 480px 1fr;
+      gap: 36px;
+      height: 680px;
+    }
+    .pain-card {
+      background: #ffffff;
+      border: 2px dashed rgba(220, 38, 38, 0.4);
+      border-radius: 24px;
+      padding: 36px;
+      box-shadow: 0 16px 40px rgba(220, 38, 38, 0.06);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+    .sticky-note {
+      position: absolute;
+      top: -18px;
+      right: 24px;
+      background: #fee2e2;
+      border: 1.5px solid #ef4444;
+      color: #b91c1c;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 18px;
+      font-weight: 800;
+      box-shadow: 0 6px 16px rgba(239, 68, 68, 0.15);
+      transform: rotate(3deg);
+    }
+    .hangup-circle {
+      width: 140px;
+      height: 140px;
+      background: #fef2f2;
+      border-radius: 50%;
+      border: 4px solid #ef4444;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 20px auto;
+      box-shadow: 0 12px 30px rgba(239, 68, 68, 0.2);
+    }
+    .hangup-circle img {
+      width: 80px;
+      height: 80px;
+    }
+    .pain-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .pain-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 21px;
+      font-weight: 700;
+      color: #374151;
+      background: #f9fafb;
+      padding: 12px 18px;
+      border-radius: 12px;
+      border-left: 5px solid #dc2626;
+    }
+    .pain-item .cross {
+      color: #dc2626;
+      font-size: 24px;
+    }
+
+    .caller-poster {
+      background: #ffffff;
+      border-radius: 24px;
+      border: 2px solid rgba(28, 25, 23, 0.1);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.04);
+      position: relative;
+    }
+    .caller-poster img {
+      max-height: 520px;
+      object-fit: contain;
+      filter: drop-shadow(0 14px 25px rgba(0, 0, 0, 0.1));
+    }
+
+    /* 第二幕：24关地图与实战对练 */
+    .act2-grid {
+      display: grid;
+      grid-template-columns: 560px 540px;
+      gap: 36px;
+      height: 680px;
+    }
+    .map-card {
+      background: #fff;
+      border-radius: 24px;
+      padding: 24px;
+      border: 2px solid rgba(28, 25, 23, 0.1);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.05);
+      display: flex;
+      flex-direction: column;
+    }
+    .map-card img {
+      width: 100%;
+      height: 480px;
+      object-fit: cover;
+      border-radius: 16px;
+      border: 1.5px solid rgba(0, 0, 0, 0.06);
+    }
+    .card-footer-title {
+      margin-top: 16px;
+      font-size: 24px;
+      font-weight: 800;
+      color: #1c1917;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .dialogue-card {
+      background: #fff;
+      border-radius: 24px;
+      padding: 24px;
+      border: 2px solid rgba(28, 25, 23, 0.1);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.05);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .dialogue-card img {
+      width: 100%;
+      height: 480px;
+      object-fit: cover;
+      border-radius: 16px;
+      border: 1.5px solid rgba(0, 0, 0, 0.06);
+    }
+    .insight-sticker {
+      position: absolute;
+      bottom: 24px;
+      right: -15px;
+      width: 170px;
+      transform: rotate(4deg);
+      filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.15));
+      pointer-events: none;
+    }
+
+    /* 第三幕：45分体检与成果跃迁 */
+    .act3-grid {
+      display: grid;
+      grid-template-columns: 580px 520px;
+      gap: 36px;
+      height: 680px;
+    }
+    .report-card {
+      background: #fff;
+      border-radius: 24px;
+      padding: 24px;
+      border: 2px solid rgba(28, 25, 23, 0.1);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.05);
+      position: relative;
+    }
+    .report-card img.report-img {
+      width: 100%;
+      height: 520px;
+      object-fit: cover;
+      border-radius: 16px;
+    }
+    .stamp-overlay {
+      position: absolute;
+      top: 60px;
+      right: 40px;
+      width: 180px;
+      height: 180px;
+      transform: rotate(-12deg);
+      filter: drop-shadow(0 12px 24px rgba(220, 38, 38, 0.35));
+      animation: stampDrop 0.6s ease;
+    }
+    @keyframes stampDrop {
+      0% { transform: scale(2.2) rotate(15deg); opacity: 0; }
+      100% { transform: scale(1) rotate(-12deg); opacity: 1; }
+    }
+
+    .outcome-card {
+      background: linear-gradient(145deg, #ffffff 0%, #faf5eb 100%);
+      border-radius: 24px;
+      border: 2px solid rgba(245, 158, 11, 0.3);
+      padding: 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 16px 40px rgba(245, 158, 11, 0.08);
+    }
+    .score-leap-box {
+      background: #fff;
+      border: 2px dashed #f59e0b;
+      padding: 24px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      box-shadow: 0 8px 20px rgba(245, 158, 11, 0.1);
+    }
+    .score-block {
+      text-align: center;
+    }
+    .score-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #78716c;
+    }
+    .score-num {
+      font-size: 56px;
+      font-weight: 900;
+      line-height: 1;
+      margin-top: 6px;
+    }
+    .score-num.bad { color: #dc2626; text-decoration: line-through; }
+    .score-num.good { color: #16a34a; }
+    .score-arrow {
+      font-size: 40px;
+      color: #f59e0b;
+      font-weight: 900;
+    }
+    .cta-banner {
+      background: #1c1917;
+      color: #faf7ee;
+      padding: 20px 24px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .cta-text {
+      font-size: 22px;
+      font-weight: 900;
+    }
+    .cta-btn {
+      background: #f59e0b;
+      color: #1c1917;
+      font-weight: 900;
+      padding: 8px 18px;
+      border-radius: 10px;
+      font-size: 16px;
+    }
+
+    /* 右侧演播室舞台融合区 (Stage Pedestal) */
+    .studio-stage {
+      position: relative;
+      height: 100%;
+      background: #ffffff;
+      border: 2px solid rgba(28, 25, 23, 0.1);
+      border-radius: 28px;
+      padding: 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.05);
+    }
+    .stage-badge {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      background: #f3f4f6;
+      color: #4b5563;
+      padding: 6px 16px;
+      border-radius: 20px;
+      border: 1px solid #e5e7eb;
+    }
+    .stage-pedestal {
+      position: relative;
+      width: 440px;
+      height: 600px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pedestal-ring {
+      position: absolute;
+      width: 410px;
+      height: 410px;
+      border-radius: 50%;
+      border: 4px solid #f59e0b;
+      box-shadow: 0 0 40px rgba(245, 158, 11, 0.25), inset 0 0 20px rgba(245, 158, 11, 0.15);
+      animation: pulseGlow 3s infinite alternate;
+    }
+    @keyframes pulseGlow {
+      0% { transform: scale(0.98); opacity: 0.8; }
+      100% { transform: scale(1.02); opacity: 1; }
+    }
+    .stage-presenter-photo {
+      position: relative;
+      max-height: 580px;
+      object-fit: contain;
+      z-index: 2;
+      filter: drop-shadow(0 16px 30px rgba(0, 0, 0, 0.18));
+    }
+    .stage-desc {
+      font-size: 16px;
+      font-weight: 700;
+      color: #9ca3af;
+      text-align: center;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 手账纸张质感与装订中缝 -->
+  <div class="paper-texture"></div>
+  <div class="spine-crease"></div>
+
+  <!-- 顶部导航与控制器 -->
+  <header class="top-header">
+    <div class="brand-box">
+      <img src="../assets/ai_coach/好帮手APP图标.png" alt="好帮手Logo" class="brand-logo">
+      <div class="brand-title">好帮手 AI 话术私教</div>
+      <span class="brand-tag">24关实战地图 · AI助学</span>
+    </div>
+
+    <!-- 幕次交互切换器 -->
+    <div class="act-switcher">
+      <button class="act-btn active" id="btn-act1" onclick="switchAct(1)">第 1 幕 · 痛点秒挂</button>
+      <button class="act-btn" id="btn-act2" onclick="switchAct(2)">第 2 幕 · 核心对练</button>
+      <button class="act-btn" id="btn-act3" onclick="switchAct(3)">第 3 幕 · 深度体检</button>
+    </div>
+  </header>
+
+  <!-- 主画布区域：100% 原始尺寸无损呈现 -->
+  <main class="canvas-layout">
+    
+    <!-- 左侧主要演示区 (三幕动态切页) -->
+    <section class="act-stage">
+
+      <!-- 第一幕：痛点秒挂 (00:00 - 03.2s) -->
+      <div class="act-view active" id="view-act1">
+        <h1 class="act-headline">
+          <span class="highlight-marker">一开口就冷场？</span>
+        </h1>
+        <div class="act-subheadline">
+          <span class="act-badge">第 1 幕 · 痛点破局</span>
+          <span>打电话总是被秒挂？好帮手 AI 私教为你破局！</span>
+        </div>
+
+        <div class="act1-grid">
+          <div class="pain-card">
+            <div class="sticky-note">❌ 客户：不需要，别再打了！</div>
+            <div class="hangup-circle">
+              <img src="../assets/ai_coach/button_hangup_transparent.png" alt="挂断红钮">
+            </div>
+            <ul class="pain-list">
+              <li class="pain-item"><span class="cross">✕</span> 照本宣科，开场 3 秒即遭挂机</li>
+              <li class="pain-item"><span class="cross">✕</span> 面对客户质疑，大脑瞬间空白</li>
+              <li class="pain-item"><span class="cross">✕</span> 传统纸质话术，死记硬背效率极低</li>
+            </ul>
+          </div>
+
+          <div class="caller-poster">
+            <img src="../assets/ai_coach/动作1 · 打电话被拒.png" alt="纸片人打电话被拒">
+          </div>
+        </div>
+      </div>
+
+      <!-- 第二幕：核心实战对练 (03.2s - 07.5s) -->
+      <div class="act-view" id="view-act2">
+        <h1 class="act-headline">
+          <span class="highlight-marker">24 关实战地图 · AI 陪练随时开战</span>
+        </h1>
+        <div class="act-subheadline">
+          <span class="act-badge" style="background:#f59e0b;">第 2 幕 · 核心演示</span>
+          <span>沉浸式模拟挑剔客户，实时拆解话术，智能通关！</span>
+        </div>
+
+        <div class="act2-grid">
+          <div class="map-card">
+            <img src="../assets/ai_coach/话术私教1.jpg" alt="24关实战地图">
+            <div class="card-footer-title">
+              <span>🗺️ 循序渐进闯关体系</span>
+              <span style="color:#f59e0b; font-size:18px;">开场白 ➔ 报价 ➔ 促成</span>
+            </div>
+          </div>
+
+          <div class="dialogue-card">
+            <img src="../assets/ai_coach/话术私教2.jpg" alt="AI模拟对战界面">
+            <img src="../assets/ai_coach/动作4 · 食指朝上顿悟.png" alt="顿悟贴纸" class="insight-sticker">
+            <div class="card-footer-title">
+              <span>🎙️ 挑剔客户实时对战</span>
+              <span style="color:#16a34a; font-size:18px;">实时金句推荐 ✔</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第三幕：深度体检与成效 (07.5s - 10.4s) -->
+      <div class="act-view" id="view-act3">
+        <h1 class="act-headline">
+          <span class="highlight-marker">精准能力体检 · 直通销售冠军</span>
+        </h1>
+        <div class="act-subheadline">
+          <span class="act-badge" style="background:#16a34a;">第 3 幕 · 终极交付</span>
+          <span>全方位雷达扫描，利益前置诊断，彻底告别盲练！</span>
+        </div>
+
+        <div class="act3-grid">
+          <div class="report-card">
+            <img src="../assets/ai_coach/话术私教3.jpg" alt="深度体检单" class="report-img">
+            <img src="../assets/ai_coach/stamp_45_score_transparent.png" alt="45分盖印" class="stamp-overlay">
+          </div>
+
+          <div class="outcome-card">
+            <div>
+              <h2 style="font-size:32px; font-weight:900; margin-bottom:12px;">📊 30 天能力逆袭跃迁</h2>
+              <p style="font-size:18px; color:#78716c; line-height:1.5;">系统自动提炼弱项话术，将“自说自话”转化为“客户利益前置”，胜率倍增！</p>
+            </div>
+
+            <div class="score-leap-box">
+              <div class="score-block">
+                <div class="score-title">初始测试分</div>
+                <div class="score-num bad">45</div>
+              </div>
+              <div class="score-arrow">➔</div>
+              <div class="score-block">
+                <div class="score-title">通关实战分</div>
+                <div class="score-num good">96</div>
+              </div>
+            </div>
+
+            <div class="cta-banner">
+              <div class="cta-text">好帮手 AI 话术私教 · 立即开练</div>
+              <div class="cta-btn">扫码体验</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 右侧演播室舞台融合区 (Stage Pedestal) -->
+    <aside class="studio-stage">
+      <div class="stage-badge">100% 原始无损尺寸 · 演播室人景融合区</div>
+      
+      <div class="stage-pedestal">
+        <div class="pedestal-ring"></div>
+        <img src="../assets/ai_coach/贴纸_点赞.png" alt="主讲人立牌" class="stage-presenter-photo" id="stage-avatar">
+      </div>
+
+      <div class="stage-desc">
+        右侧专属融合演播台<br>
+        保留完整左屏细节，杜绝内容缩小看不清
+      </div>
+    </aside>
+
+  </main>
+
+  <script>
+    function switchAct(act) {
+      // 切换按钮状态
+      for (let i = 1; i <= 3; i++) {
+        const btn = document.getElementById('btn-act' + i);
+        const view = document.getElementById('view-act' + i);
+        if (btn) btn.classList.toggle('active', i === act);
+        if (view) view.classList.toggle('active', i === act);
+      }
+
+      // 右侧立牌随幕次联动
+      const avatar = document.getElementById('stage-avatar');
+      if (avatar) {
+        if (act === 1) avatar.src = '../assets/ai_coach/动作0 · 双手交叠.png';
+        else if (act === 2) avatar.src = '../assets/ai_coach/动作4 · 食指朝上顿悟.png';
+        else avatar.src = '../assets/ai_coach/贴纸_点赞.png';
+      }
+    }
+  </script>
+</body>
+</html>
