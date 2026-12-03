@@ -59,7 +59,7 @@ def generate_guide_markdown(title: str, duration: int, core_command: str, ratio:
         cue_act2 = "24关拟真对战闯关卡铺展，对战音频声波流转，实战拆解动态浮现"
         cue_act3 = "45分体检全面逆袭，五星战力评级炸裂，金色通关印章重磅钤印"
         script_act1 = "“电话刚开口就被客户秒挂？别慌！”"
-        script_act2 = f"“好帮手 AI 话术私教，24 关真机拟真实战，招招拆解！”"
+        script_act2 = f"“SalesPilot AI 话术私教，24 关真机拟真实战，招招拆解！”"
         script_act3 = "“从 45 分到五星逆袭，让高转化成交像呼吸一样自然！”"
     else:
         cue_act1 = "终端窗口淡入，光标高频闪烁，准备就绪"

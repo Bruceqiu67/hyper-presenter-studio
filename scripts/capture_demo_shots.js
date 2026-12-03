@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * HyperPresenter Studio - Automated Visual Demo Shot Capture Engine
- * Uses system Chrome via puppeteer-core to capture pixel-perfect 1920x1080
+ * Uses system Chrome/Chromium via puppeteer-core to capture pixel-perfect 1920x1080
  * screenshots of all 3 acts for immediate visual review.
  */
 
@@ -9,10 +9,42 @@ const puppeteer = require('puppeteer-core');
 const path = require('path');
 const fs = require('fs');
 
+function resolveChromeExecutable() {
+  if (process.env.CHROME_EXECUTABLE_PATH && fs.existsSync(process.env.CHROME_EXECUTABLE_PATH)) {
+    return process.env.CHROME_EXECUTABLE_PATH;
+  }
+  const candidates =
+    process.platform === 'win32'
+      ? [
+          'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+          'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+          'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+        ]
+      : process.platform === 'darwin'
+      ? [
+          '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+          '/Applications/Chromium.app/Contents/MacOS/Chromium',
+        ]
+      : [
+          '/usr/bin/google-chrome',
+          '/usr/bin/chromium',
+          '/usr/bin/chromium-browser',
+        ];
+
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  throw new Error(
+    'Chrome/Chromium executable not found. Set CHROME_EXECUTABLE_PATH environment variable.'
+  );
+}
+
 async function capture() {
   const args = process.argv.slice(2);
   let htmlFile = '01_prototype_opendesign/prototype_ink-wash.html';
-  let outDir = path.resolve(__dirname, '../output/screenshots');
+  let outDir = process.env.OUTPUT_DIR
+    ? path.resolve(process.env.OUTPUT_DIR)
+    : path.resolve(__dirname, '../output/screenshots');
   let prefix = 'demo';
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--input' && args[i + 1]) htmlFile = args[i + 1];
@@ -29,11 +61,11 @@ async function capture() {
   const fullHtmlPath = path.isAbsolute(htmlFile) ? htmlFile : path.resolve(projectRoot, htmlFile);
   const fileUrl = 'file:///' + fullHtmlPath.replace(/\\/g, '/');
 
-  // Also mirror to global conversation artifact directory if available
-  const artifactDir = 'C:\\Users\\26048\\.gemini\\antigravity-ide\\brain\\1ac08551-ed06-4911-9b5b-dae57d72411a';
-  const hasArtifactDir = fs.existsSync(artifactDir);
+  // Optional mirror directory configured strictly via environment variable
+  const mirrorDir = process.env.OUTPUT_MIRROR_DIR || '';
+  const hasMirrorDir = Boolean(mirrorDir) && fs.existsSync(mirrorDir);
 
-  const chromePath = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+  const chromePath = resolveChromeExecutable();
   const browser = await puppeteer.launch({
     executablePath: chromePath,
     headless: 'new',
@@ -61,9 +93,9 @@ async function capture() {
     await page.screenshot({ path: localShot, quality: 92, type: 'jpeg' });
     console.log(`  ✔ Act ${act} captured: ${localShot}`);
 
-    if (hasArtifactDir) {
-      const artifactShot = path.join(artifactDir, `${prefix}_act${act}.jpg`);
-      fs.copyFileSync(localShot, artifactShot);
+    if (hasMirrorDir) {
+      const mirrorShot = path.join(mirrorDir, `${prefix}_act${act}.jpg`);
+      fs.copyFileSync(localShot, mirrorShot);
     }
   }
 

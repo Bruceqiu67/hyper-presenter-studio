@@ -131,7 +131,7 @@ python run_pipeline.py --restore-demo
 python run_pipeline.py --step 3
 ```
 脚本严格根据成片 10.4 秒精确时长计算最佳中文语速（约 3.5 字/秒），生成包含眼神对齐、肢体卡点与提词台词的指南文件：
-- 查看指南：[03_presenter_aroll/CURRENT_SHOOTING_GUIDE.md](file:///d:/video/视频3/hyper-presenter-studio/03_presenter_aroll/CURRENT_SHOOTING_GUIDE.md)
+- 查看指南：[03_presenter_aroll/CURRENT_SHOOTING_GUIDE.md](./03_presenter_aroll/CURRENT_SHOOTING_GUIDE.md)
 
 ### 阶段四：ChatCut 自动化剪辑总装与剪映草稿注入 (Step 5.2)
 用户放入录制视频（或运行 `python run_pipeline.py --restore-demo`）：

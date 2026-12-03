@@ -1,0 +1,5 @@
+# Mark generated HTML demo prototypes and HyperFrames templates as vendored
+# so GitHub Linguist reports Python as the primary repository language.
+01_prototype_opendesign/*.html linguist-vendored
+02_motion_hyperframes/**/*.html linguist-vendored
+02_motion_hyperframes/*.html linguist-vendored

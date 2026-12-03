@@ -1,8 +1,7 @@
 {
   "name": "hyper-presenter-studio",
   "version": "1.0.0",
-  "description": "Next-Gen Human-AI Hybrid Video Studio: From OpenDesign Prototypes to HyperFrames Code Motion & CapCut Desktop Assembly.",
-  "main": "index.js",
+  "description": "Human-AI tech video pipeline: Design-token prototypes, HyperFrames GSAP motion, OpenCV EMA face-tracking, and JianYing/CapCut draft assembly.",
   "scripts": {
     "hyperframes:preview": "hyperframes preview ./02_motion_hyperframes",
     "hyperframes:check": "hyperframes check ./02_motion_hyperframes",
